@@ -21,7 +21,8 @@
         android:allowBackup="false"
         android:usesCleartextTraffic="false"
         android:enableOnBackInvokedCallback="true"
-        android:icon="@mipmap/ic_launcher"
+        android:icon="@mipmap/auvyre_launcher"
+        android:roundIcon="@mipmap/auvyre_launcher"
         android:label="Auvyre"
         android:supportsRtl="true"
         android:theme="@style/Theme.Podium">
