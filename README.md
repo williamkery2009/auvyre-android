@@ -1,3 +1,11 @@
+# Auvyre
+
+Sound without compromise.
+
+An independent Android music player derived from [Podium](https://github.com/GHOSTxASR/podium-music-player). Original upstream attribution and GPL-3.0 licensing are retained. Auvyre is under development; builds are available through this repository's Actions.
+
+## Upstream project documentation
+
 <p align="center">
   <a href="https://podium-music-player.vercel.app/"><img src="docs/media/banner.jpg" alt="Podium: the wordmark above a Podium playing Cover Flow, album covers flowing through it" width="100%" /></a>
 </p>

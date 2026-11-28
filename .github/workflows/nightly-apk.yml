@@ -1,4 +1,4 @@
-name: Podium Nightly APK
+name: Auvyre Nightly APK
 on:
   push:
     branches: [main]
@@ -24,6 +24,6 @@ jobs:
         run: bash gradlew :app:assembleDebug -Ppodium.applicationIdSuffix=.nightly --stacktrace
       - uses: actions/upload-artifact@v4
         with:
-          name: Podium-nightly
+          name: Auvyre-nightly
           path: app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
