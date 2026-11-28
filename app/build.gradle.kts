@@ -78,6 +78,7 @@ android {
 }
 
 dependencies {
+    implementation("org.mozilla:rhino:1.7.15")
     implementation(project(":core:model"))
     implementation(project(":core:common"))
     implementation(project(":core:designsystem"))
