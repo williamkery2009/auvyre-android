@@ -131,7 +131,7 @@ internal class MornyeRuntime(
             cx.evaluateString(scope, pkg.script, "extension", 1, null)
             val registered = ScriptableObject.getProperty(scope, "__extension") as? Scriptable ?: error("No registerExtension call")
             fun invoke(key: String, input: Array<Any>): Any? {
-                val f = ScriptableObject.getProperty(registered, key) as? Function ?: error("Unsupported extension callback: " + key)
+                val f = ScriptableObject.getProperty(registered, key) as? org.mozilla.javascript.Function ?: error("Unsupported extension callback: " + key)
                 return f.call(cx, scope, registered, input)
             }
             val config = ScriptableObject.getProperty(scope, "settings")
