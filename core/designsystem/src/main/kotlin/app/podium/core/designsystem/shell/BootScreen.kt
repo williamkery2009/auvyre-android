@@ -99,10 +99,10 @@ class BootReveal {
 }
 
 /**
- * The boot's choreography (D-102), in milliseconds. A dot swells into a lens holding the P, drawn in
- * fine lines with a prism's fringes; the P resolves into solid silver, spins down to its edge, and
+ * The boot's choreography (D-102), in milliseconds. A dot swells into a lens holding the A, drawn in
+ * fine lines with a prism's fringes; the A resolves into solid silver, spins down to its edge, and
  * the whole wordmark unrolls from that sliver as from a turning cylinder; it settles, holds a beat,
- * and the camera dives through the O into the menu.
+ * and the camera dives through the A into the menu.
  */
 internal object BootTimeline {
     const val DOT = 100f
@@ -118,7 +118,7 @@ internal object BootTimeline {
 
     fun phase(t: Float, from: Float, to: Float): Float = ((t - from) / (to - from)).coerceIn(0f, 1f)
 
-    /** The dive's progress, eased in and out: the camera gathers speed into the O and lands softly. */
+    /** The dive's progress, eased in and out: the camera gathers speed into the A and lands softly. */
     fun dive(t: Float): Float {
         val v = phase(t, DIVE_START, END)
         val a = v.pow(2.2f)
@@ -130,14 +130,14 @@ internal object BootTimeline {
 }
 
 /**
- * Power-on (D-26, D-102). Podium's mark reveals itself — the P in a lens of fine lines, the
- * wordmark unrolling from it — and the camera dives through the O into the menu, which [reveal]
+ * Power-on (D-26, D-102). Podium's mark reveals itself — the A in a lens of fine lines, the
+ * wordmark unrolling from it — and the camera dives through the A into the menu, which [reveal]
  * brings forward behind it. The startup chord plays as the lens opens ([onChime]); each beat lands
  * with a haptic. About 3.5 s; any Wheel press skips to a quick dive. With reduced motion the
  * wordmark appears still and crossfades to the menu.
  *
  * Drawn on one canvas from one clock (the frames are a function of time alone), in front of the
- * live menu: before the dive the canvas is opaque; during it only what's outside the O's counter is
+ * live menu: before the dive the canvas is opaque; during it only what's outside the A's counter is
  * black. Touches never reach the menu until it's there.
  */
 @Composable
@@ -198,7 +198,7 @@ fun BootScreen(reveal: BootReveal, onChime: () -> Unit, onFinished: () -> Unit, 
         fade = { reveal.fade },
         modifier = modifier
             .fillMaxSize()
-            .semantics { contentDescription = "Starting Podium" }
+            .semantics { contentDescription = "Starting Auvyre" }
             // Nothing beneath is touched while Podium starts.
             .pointerInput(Unit) {
                 awaitEachGesture {
@@ -239,7 +239,7 @@ internal fun BootMark(time: () -> Float, modifier: Modifier = Modifier, fade: ()
 internal class MarkArt private constructor(
     val width: Float,
     val height: Float,
-    /** "PODIUM", the P alone, and the O's counter, in the wordmark's own coordinates (baseline at 0). */
+    /** "AUVYRE", the A alone, and the A's counter, in the wordmark's own coordinates (baseline at 0). */
     val word: Path,
     val p: Path,
     val counter: Path,
@@ -263,13 +263,14 @@ internal class MarkArt private constructor(
             val markWidth = min(width * 0.76f, height * 1.8f)
             val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
                 this.typeface = typeface
-                textSize = markWidth / WordmarkEms
+                textSize = 100f
+                textSize = 100f * markWidth / measureText("AUVYRE")
                 letterSpacing = -0.01f
             }
-            val word = android.graphics.Path().also { paint.getTextPath("PODIUM", 0, 6, 0f, 0f, it) }
-            val p = android.graphics.Path().also { paint.getTextPath("P", 0, 1, 0f, 0f, it) }
-            val oAt = paint.measureText("PO") - paint.measureText("O")
-            val o = android.graphics.Path().also { paint.getTextPath("O", 0, 1, oAt, 0f, it) }
+            val word = android.graphics.Path().also { paint.getTextPath("AUVYRE", 0, 6, 0f, 0f, it) }
+            val p = android.graphics.Path().also { paint.getTextPath("A", 0, 1, 0f, 0f, it) }
+            val oAt = 0f
+            val o = android.graphics.Path().also { paint.getTextPath("A", 0, 1, oAt, 0f, it) }
             val counter = innermost(o)
             val wb = bounds(word)
             val picture = picture(word, wb, flakes)
@@ -367,7 +368,7 @@ internal fun DrawScope.drawBootFrame(t: Float, art: MarkArt) {
     }
 }
 
-// --- The lens: a dot swells into a squircle holding the P in fine lines -------------------------
+// --- The lens: a dot swells into a squircle holding the A in fine lines -------------------------
 
 private fun DrawScope.drawLens(t: Float, art: MarkArt) {
     val c = Offset(size.width / 2f, size.height / 2f)
@@ -406,14 +407,14 @@ private fun DrawScope.drawLens(t: Float, art: MarkArt) {
             )
         }
     }
-    // The lens: nearly black glass, lit faintly from above, with the P inside in lines.
+    // The lens: nearly black glass, lit faintly from above, with the A inside in lines.
     drawRoundRect(Color(0xFF07080A), topLeft, lensSize, radius, alpha = lensAlpha)
     drawRoundRect(
         Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.07f), Color.Transparent), startY = topLeft.y, endY = topLeft.y + sy * 0.6f),
         topLeft, lensSize, radius, alpha = lensAlpha,
     )
     val lensPath = Path().apply { addRoundRect(androidx.compose.ui.geometry.RoundRect(Rect(topLeft, lensSize), radius)) }
-    // The P: as tall as a little over half the lens.
+    // The A: as tall as a little over half the lens.
     val pScale = side * 0.56f / art.pBounds.height
     val pPath = Path().apply {
         addPath(art.p)
@@ -432,7 +433,7 @@ private fun DrawScope.drawLens(t: Float, art: MarkArt) {
     drawRoundRect(Iridescent(c, rimShift), topLeft + Offset(3f, 3f), Size(sx - 6f, sy - 6f), CornerRadius(max(corner - 3f, 0f)), alpha = 0.14f * lensAlpha, style = Stroke(6.dp.toPx()))
 }
 
-/** The P in fine horizontal lines through a prism: its colours part at the edges, then close up as it resolves into silver. */
+/** The A in fine horizontal lines through a prism: its colours part at the edges, then close up as it resolves into silver. */
 private fun DrawScope.drawLinedP(pPath: Path, t: Float, resolve: Float, art: MarkArt, c: Offset, pScale: Float) {
     val pitch = 3.4.dp.toPx()
     // The lines fill in as it resolves; their gaps close.
@@ -496,7 +497,7 @@ private fun DrawScope.drawUnroll(t: Float, art: MarkArt) {
     // Opens steadily, then slows into flat: never a snap open.
     val e = 1f - (1f - u).pow(2.2f)
     val w = art.wordBounds.width
-    // From a sliver (the P on its edge) to nearly flat: the radius grows geometrically.
+    // From a sliver (the A on its edge) to nearly flat: the radius grows geometrically.
     val r0 = 3.dp.toPx()
     val r1 = w / (2f * 0.08f)
     val radius = r0 * (r1 / r0).pow(e)
@@ -583,7 +584,7 @@ private fun DrawScope.drawMarkPath(art: MarkArt, alpha: Float, flakes: Float) {
     }
 }
 
-/** The camera dives into the O: the mark grows about its counter, and through the counter, the menu. */
+/** The camera dives into the A: the mark grows about its counter, and through the counter, the menu. */
 private fun DrawScope.drawDive(t: Float, art: MarkArt) {
     val e = BootTimeline.dive(t)
     val origin = art.origin
@@ -663,7 +664,7 @@ private const val REDUCED_HOLD_MS = 900L
 /** From the top of the line to the bottom: white where the light falls, then a soft silver. */
 private val SilverStops = arrayOf(0.18f to Color(0xFFEFEFF2), 0.52f to Color(0xFFD3D3D9), 0.84f to Color(0xFFA3A3AD))
 
-/** "PODIUM" is this many ems wide at the wordmark's letter spacing. */
+/** "AUVYRE" is this many ems wide at the wordmark's letter spacing. */
 private const val WordmarkEms = 5.31f
 
 /**
