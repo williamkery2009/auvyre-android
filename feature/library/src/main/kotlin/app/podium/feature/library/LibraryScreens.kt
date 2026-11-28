@@ -1,5 +1,28 @@
 package app.podium.feature.library
 
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.unit.dp
+import app.podium.core.designsystem.artwork.rememberArtworkState
+import app.podium.core.designsystem.artwork.ArtworkImage
+import app.podium.core.designsystem.type.PodiumText
+import app.podium.core.designsystem.theme.PodiumTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -84,7 +107,13 @@ fun HomeScreen(
         if (nowPlayingActive) add(MenuEntry("Now Playing", MenuPreview.Artwork(listOfNotNull(nowPlayingArtwork)), onNowPlaying))
         add(MenuEntry("Settings", MenuPreview.Instrument, onSettings))
     }
-    PaperMenu(entries, "home")
+    val prefs = LocalContext.current.getSharedPreferences("auvyre-display", 0)
+    var classic by remember { mutableStateOf(prefs.getBoolean("classic", false)) }
+    val switch = MenuEntry(if (classic) "Modern mode" else "Classic mode", MenuPreview.Instrument, {
+        classic = !classic
+        prefs.edit().putBoolean("classic", classic).apply()
+    })
+    if (classic) ClassicMenu(entries + switch, "classic-home") else PaperMenu(entries + switch, "home")
 }
 
 /** The Music menu. Sources that need the user (e.g. permission) offer their action first. */
@@ -123,7 +152,8 @@ fun MusicScreen(
         add(MenuEntry("Favorites", if (favoriteArt.isEmpty()) MenuPreview.None else MenuPreview.Artwork(favoriteArt), onFavorites))
         if (playlists != null) add(MenuEntry("Playlists", if (playlistArt.isEmpty()) MenuPreview.None else MenuPreview.Artwork(playlistArt), onPlaylists))
     }
-    PaperMenu(entries, "music")
+    val classic = LocalContext.current.getSharedPreferences("auvyre-display", 0).getBoolean("classic", false)
+    if (classic) ClassicMenu(entries, "classic-music") else PaperMenu(entries, "music")
 }
 
 /**
@@ -173,3 +203,44 @@ fun SongsScreen(
 }
 
 private val NoPlaylists: StateFlow<List<LibraryPlaylist>?> = MutableStateFlow(null)
+
+/** Straight, split-panel navigation using the same wheel focus and destinations as Modern. */
+@Composable
+private fun ClassicMenu(entries: List<MenuEntry>, stateKey: String) {
+    val focus = rememberFocusListState(stateKey)
+    val insets = LocalScreenInsets.current
+    val selected = entries.getOrNull(focus.focusedIndex)
+    val colors = PodiumTheme.colors
+    ListInputEffect(focus, onActivate = { entries.getOrNull(it)?.action?.invoke() })
+    Row(Modifier.fillMaxSize().padding(top = insets.top, bottom = insets.bottom)) {
+        FocusList(
+            items = entries, state = focus, key = { it.label },
+            contentPadding = androidx.compose.foundation.layout.PaddingValues(0.dp),
+            onActivate = { entries.getOrNull(it)?.action?.invoke() },
+            paper = false, modifier = Modifier.weight(0.58f).fillMaxHeight(),
+        ) { entry, _, focused ->
+            MenuRow(entry.label, focused, leading = entry.leading, showChevron = entry.chevron)
+        }
+        Box(Modifier.width(1.dp).fillMaxHeight().background(colors.labelSecondary.copy(alpha = 0.25f)))
+        BoxWithConstraints(Modifier.weight(0.42f).fillMaxHeight().padding(8.dp), contentAlignment = Alignment.Center) {
+            val side = minOf(maxWidth, maxHeight * 0.58f).coerceAtLeast(1.dp)
+            val uri = when (val preview = selected?.preview) {
+                is MenuPreview.Artwork -> preview.uris.firstOrNull()
+                is MenuPreview.Carousel -> preview.uris.firstOrNull()
+                else -> null
+            }
+            val art = rememberArtworkState(uri, side)
+            Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+                ArtworkImage(uri, side, selected?.label.orEmpty())
+                art.bitmap?.let { bitmap ->
+                    Box(Modifier.width(side).height(side * 0.28f)) {
+                        Image(bitmap, null, contentScale = ContentScale.Crop,
+                            modifier = Modifier.fillMaxSize().graphicsLayer { scaleY = -1f; alpha = 0.25f })
+                        Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color.Transparent, colors.canvasRaised))))
+                    }
+                }
+                PodiumText(selected?.label.orEmpty(), PodiumTheme.type.title, colors.labelPrimary)
+            }
+        }
+    }
+}
