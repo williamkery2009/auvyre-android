@@ -303,12 +303,12 @@ internal class UpdateCenter(
     }
 
     companion object {
-        const val REPOSITORY = "GHOSTxASR/podium-music-player"
+        const val REPOSITORY = "williamkery2009/auvyre-android"
         const val LATEST_URL = "https://api.github.com/repos/$REPOSITORY/releases/latest"
         const val RELEASES_PAGE = "https://github.com/$REPOSITORY/releases/latest"
 
         /** At most one check this often (GitHub allows 60 anonymous requests an hour). */
-        const val CHECK_EVERY_MS = 6 * 60 * 60_000L
+        const val CHECK_EVERY_MS = 30 * 60_000L
 
         /** A dismissed offer comes back after this. */
         const val REMIND_AFTER_MS = 24 * 60 * 60_000L

@@ -68,7 +68,7 @@ internal object Releases {
         return Release(version, tag, o.str("body").orEmpty(), page, apk)
     }
 
-    const val APK_NAME = "podium.apk"
+    const val APK_NAME = "auvyre.apk"
 
     private fun JsonObject.str(key: String): String? = (this[key] as? JsonPrimitive)?.contentOrNull
     private fun JsonObject.bool(key: String): Boolean? = (this[key] as? JsonPrimitive)?.booleanOrNull

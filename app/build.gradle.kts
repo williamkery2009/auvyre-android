@@ -51,6 +51,7 @@ android {
     val sideBySide = providers.gradleProperty("podium.applicationIdSuffix").orNull
     buildTypes {
         debug {
+            if (releaseStore != null) signingConfig = signingConfigs.getByName("release")
             applicationIdSuffix = sideBySide ?: ".debug"
             // This is the build that lives on the phone (D-65). A debuggable app is never compiled
             // ahead of time and loses its JIT-compiled code whenever its process ends, so every

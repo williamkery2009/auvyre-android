@@ -4,10 +4,19 @@ on:
     branches: [main]
   workflow_dispatch:
 permissions:
-  contents: read
+  contents: write
+concurrency:
+  group: auvyre-nightly
+  cancel-in-progress: false
 jobs:
   build:
     runs-on: ubuntu-latest
+    env:
+      KEYSTORE_B64: ${{ secrets.AUVYRE_KEYSTORE_BASE64 }}
+      PODIUM_KEYSTORE_PASSWORD: ${{ secrets.AUVYRE_KEYSTORE_PASSWORD }}
+      PODIUM_KEY_ALIAS: ${{ secrets.AUVYRE_KEY_ALIAS }}
+      PODIUM_KEY_PASSWORD: ${{ secrets.AUVYRE_KEY_PASSWORD }}
+      GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -20,10 +29,27 @@ jobs:
         with:
           packages: platform-tools
       - uses: gradle/actions/setup-gradle@v4
-      - name: Build independent nightly APK
-        run: bash gradlew :app:assembleDebug -Ppodium.applicationIdSuffix=.nightly --stacktrace
+      - name: Restore persistent signing key
+        if: env.KEYSTORE_B64 != ''
+        run: |
+          printf '%s' "$KEYSTORE_B64" | base64 --decode > "$RUNNER_TEMP/auvyre.jks"
+          echo "PODIUM_KEYSTORE_FILE=$RUNNER_TEMP/auvyre.jks" >> "$GITHUB_ENV"
+      - name: Build nightly APK
+        run: |
+          VERSION_CODE=$((1000 + GITHUB_RUN_NUMBER * 100 + GITHUB_RUN_ATTEMPT))
+          VERSION_NAME="0.2.${GITHUB_RUN_NUMBER}.${GITHUB_RUN_ATTEMPT}"
+          echo "VERSION_NAME=$VERSION_NAME" >> "$GITHUB_ENV"
+          bash gradlew :app:assembleDebug -Ppodium.applicationIdSuffix=.nightly -Ppodium.versionCode="$VERSION_CODE" -Ppodium.versionName="$VERSION_NAME" --stacktrace
+          cp app/build/outputs/apk/debug/app-debug.apk auvyre.apk
       - uses: actions/upload-artifact@v4
         with:
           name: Auvyre-nightly
-          path: app/build/outputs/apk/debug/*.apk
+          path: auvyre.apk
           if-no-files-found: error
+      - name: Publish signed OTA release
+        if: env.KEYSTORE_B64 != ''
+        run: |
+          gh release create "v$VERSION_NAME" auvyre.apk --target "$GITHUB_SHA" --title "Auvyre $VERSION_NAME" --generate-notes --latest
+      - name: Remove signing key
+        if: always()
+        run: rm -f "$RUNNER_TEMP/auvyre.jks"
